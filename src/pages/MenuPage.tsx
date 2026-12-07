@@ -21,10 +21,16 @@ export default function MenuPage() {
   useEffect(() => {
     Promise.all([
       supabase.from('categories').select('*').order('display_order'),
-      supabase.from('products').select('*, categories(*), product_extras(*)').order('display_order'),
+      supabase.from('products').select('*, categories(*), product_addons(*)').order('display_order'),
     ]).then(([catRes, prodRes]) => {
       setCategories(catRes.data ?? []);
-      setProducts(prodRes.data ?? []);
+      const normalizedProducts = (prodRes.data ?? []).map((p: any) => ({
+        ...p,
+        price: Number(p.price) || 0,
+        price_per_kg: Number(p.price_per_kg) || 0,
+        addons: p.product_addons ?? p.product_extras ?? [],
+      }));
+      setProducts(normalizedProducts);
       setLoading(false);
     });
   }, []);
@@ -37,7 +43,7 @@ export default function MenuPage() {
   const filtered = products.filter(p => {
     const matchesCat = activeCategory === 'all' || p.categories?.slug === activeCategory;
     const matchesSearch = !search || p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.description.toLowerCase().includes(search.toLowerCase());
+      (p.description || '').toLowerCase().includes(search.toLowerCase());
     return matchesCat && matchesSearch;
   });
 
@@ -154,31 +160,32 @@ export default function MenuPage() {
           </div>
         </div>
       </div>
+
       {/* Promoções */}
-{promoProducts.length > 0 && (
-  <section id="promos" className="mb-12">
-    <div className="flex items-center justify-between mb-6">
-      <div>
-        <p className="text-red-500 text-sm font-semibold uppercase">
-          Ofertas
-        </p>
+      {promoProducts.length > 0 && (
+        <section id="promos" className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 mb-4">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <p className="text-red-500 text-sm font-semibold uppercase">
+                Ofertas
+              </p>
 
-        <h2 className="text-white text-3xl font-black">
-          Promoções
-        </h2>
-      </div>
-    </div>
+              <h2 className="text-white text-3xl font-black">
+                Promoções
+              </h2>
+            </div>
+          </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {promoProducts.map(product => (
-        <ProductCard
-          key={product.id}
-          product={product}
-        />
-      ))}
-    </div>
-  </section>
-)}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {promoProducts.map(product => (
+              <ProductCard
+                key={product.id}
+                product={product}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Products */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
